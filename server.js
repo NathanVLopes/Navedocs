@@ -1,4 +1,5 @@
 import express from 'express';
+import { assessUpload } from './production-policy.mjs';
 import multer from 'multer';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
@@ -86,7 +87,9 @@ if(extraAdminUser||extraAdminPassword){
   }
 }
 // Entrada interna opcional preservada. Em produção o recebimento público tem liberação separada.
-const internalPilot = process.env.STAGING === '1' && process.env.NAVEDOCS_INTERNAL_TESTS === '1';
+const staging = process.env.STAGING === '1';
+const internalPilot = staging && process.env.NAVEDOCS_INTERNAL_TESTS === '1';
+const realDataApproved = process.env.NAVEDOCS_REAL_DATA_APPROVED === '1';
 const app=express();app.disable('x-powered-by');
 if(process.env.STAGING==='1') app.use((req,res,next)=>{res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');next();});
 if(process.env.TRUST_PROXY==='1') app.set('trust proxy',1);
@@ -330,21 +333,21 @@ const upload=multer({storage:multer.memoryStorage(),limits:{files:8,fileSize:10*
 function detect(buffer){if(buffer.length<16)return null;if(buffer.subarray(0,5).toString()==='%PDF-')return {mime:'application/pdf',ext:'.pdf'};if(buffer.subarray(0,3).equals(Buffer.from([0xff,0xd8,0xff])))return {mime:'image/jpeg',ext:'.jpg'};if(buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return {mime:'image/png',ext:'.png'};return null;}
 function cleanup(names){for(const name of names)try{unlinkSync(path.join(storageDir,name));}catch{}}
 app.post('/api/requests', (req,res,next)=>{
- if(process.env.STAGING==='1' && process.env.ENABLE_TEST_UPLOADS!=='1')
-   return res.status(503).json({error:'Recebimento temporariamente desativado.'});
- if(internalPilot){
-   // Só sessões válidas e usuários internos podem enviar; nenhuma sessão de visitante.
-   req.user=currentUser(req);
-   if(!req.user || !['admin','atendente','superadmin'].includes(req.user.role))
-     return res.status(401).json({error:'Entre pelo painel administrativo para realizar testes internos.'});
-   return next();
- }
- if(process.env.STAGING!=='1' && process.env.NAVEDOCS_REAL_DATA_APPROVED!=='1')
-   return res.status(503).json({error:'Recebimento de documentos reais ainda não autorizado.'});
+ req.user = internalPilot ? currentUser(req) : null;
+ const access = assessUpload({
+   staging,
+   enableTestUploads: process.env.ENABLE_TEST_UPLOADS === '1',
+   internalTests: internalPilot,
+   realDataApproved,
+   userRole: req.user?.role
+ });
+ if(!access.allowed) return res.status(access.status).json({error:access.error});
  next();
 },publicLimit,upload.array('documents',8),(req,res)=>{const cpf=normalizeCpf(req.body.cpf),name=String(req.body.name||'').trim(),service=String(req.body.service||'');const files=req.files||[];
- // CPF com dígitos verificadores válidos é obrigatório, inclusive em testes.
- if(name.length<3||name.length>120||!validCpf(cpf)||!SERVICES.includes(service)||!files.length)return res.status(400).json({error:'Confira nome, CPF, tipo de solicitação e anexos.'});
+ const isSynthetic = internalPilot && cpf === '00000000000';
+ if(internalPilot && !realDataApproved && !isSynthetic)
+   return res.status(400).json({error:'Neste teste use o CPF fictício 000.000.000-00 e anexos fictícios.'});
+ if(name.length<3||name.length>120||(!isSynthetic&&!validCpf(cpf))||!SERVICES.includes(service)||!files.length)return res.status(400).json({error:'Confira nome, CPF, tipo de solicitação e anexos.'});
  if(files.some(f=>!detect(f.buffer)))return res.status(400).json({error:'Arquivos aceitos: PDF, JPG e PNG válidos.'});
  const inserted=[];let id;const now=new Date().toISOString();const protocol='NAV-'+new Date().getUTCFullYear()+'-'+randomBytes(5).toString('hex').toUpperCase();const chatCode=randomBytes(32).toString('hex');
  try{db.exec('BEGIN IMMEDIATE');let a=db.prepare('INSERT INTO requests(protocol,citizen_name,cpf,service,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(protocol,name,cpf,service,now,now);id=Number(a.lastInsertRowid);

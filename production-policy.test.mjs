@@ -12,6 +12,8 @@ test('piloto interno bloqueia visitantes e permite funcionário',()=>{
  assert.equal(assessUpload({...testSettings}).status,401);
  assert.equal(assessUpload({...testSettings,userRole:'admin'}).allowed,true);
  assert.equal(assessUpload({...testSettings,userRole:'atendente'}).allowed,true);
+ assert.equal(assessUpload({...testSettings,userRole:'superadmin'}).allowed,true);
+ assert.equal(assessUpload({...testSettings,realDataApproved:true}).status,401);
  assert.equal(assessUpload({...testSettings,userRole:'visitante'}).allowed,false);
 });
 test('produção permanece fechada sem liberação explícita',()=>{

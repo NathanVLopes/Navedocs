@@ -2,7 +2,7 @@
 export function assessUpload({staging, enableTestUploads, internalTests, realDataApproved, userRole}) {
   if (staging) {
     if (!enableTestUploads || !internalTests) return {allowed:false, status:503, error:'Recebimento de documentos desativado neste ambiente.'};
-    if (!['admin','atendente'].includes(userRole)) return {allowed:false, status:401, error:'Acesse sua conta de funcionário para realizar o teste interno.'};
+    if (!['admin','atendente','superadmin'].includes(userRole)) return {allowed:false, status:401, error:'Acesse sua conta de funcionário para realizar o teste interno.'};
     return {allowed:true, internal:true};
   }
   if (!realDataApproved) return {allowed:false, status:503, error:'Recebimento ainda não autorizado.'};

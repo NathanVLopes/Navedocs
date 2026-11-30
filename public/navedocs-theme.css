@@ -1,0 +1,82 @@
+:root {
+  --nd-ink: #153149;
+  --nd-navy: #122d46;
+  --nd-teal: #1d605e;
+  --nd-border: #dce5eb;
+  --nd-canvas: #f1f5f7;
+  color: var(--nd-ink);
+  background: var(--nd-canvas);
+}
+body { background-color: var(--nd-canvas); }
+.surface { border-color: var(--nd-border); border-radius: 18px; box-shadow: 0 7px 25px #15314909; }
+.btn { text-decoration: none; }
+.btn-primary { background: var(--nd-teal); color: #fff; }
+.btn-primary:hover { background: #154b49; }
+.btn-secondary { background: #e8eff3; color: #234d67; }
+.btn-secondary:hover { background: #dce8ef; }
+.muted { color: #536b7d; }
+.control { border-color: #bfcfda; }
+.topline { background: #d6ad64; }
+.public-header { max-width: 1200px; }
+.public-main { max-width: 1200px; gap: clamp(24px, 5vw, 70px); }
+.public-main .hero { padding: clamp(24px, 4vw, 44px); border-radius: 24px; background: linear-gradient(140deg, #122d46, #205458); }
+.public-main .hero h1 { color: #fff; font-size: clamp(29px, 3.7vw, 49px); }
+.public-main .hero :is(p,.step) { color: #e3eef3; }
+.public-main .hero .kicker { color: #f2ce83; }
+.public-main .step b { background: #ffffff20; color: #fff; }
+.file-drop { background: #eff7f6; border-color: #8baead; }
+.file-drop strong { color: var(--nd-teal); }
+
+.login-screen { background: radial-gradient(ellipse at 10% 0%, #deecec, transparent 58%), var(--nd-canvas); }
+.login-layout { display: grid; grid-template-columns: .86fr 1fr; width: min(100%, 890px); overflow: hidden; border: 1px solid var(--nd-border); border-radius: 28px; box-shadow: 0 24px 70px #1531491c; }
+.justice-panel { display: grid; place-items: center; padding: 36px; background: radial-gradient(ellipse at 60% 30%, #225b60, #122d46 74%); }
+.justice-panel img { display: block; width: min(100%, 245px); }
+.login-layout .login-box { max-width: none; padding: clamp(24px, 5vw, 52px); border: 0; border-radius: 0; }
+.login-box .brand { margin-bottom: 24px; }
+
+.sidebar { background: var(--nd-navy); height: 100dvh; overflow-y: auto; }
+.sidebar .navbtn { min-height: 44px; }
+.sidebar .navbtn.active { background: #27555f; color: #fff; }
+.sidebar .navbtn:hover { background: #254659; }
+.admin-topbar { min-height: 64px; height: auto; gap: 12px; padding-block: 12px; }
+.admin-topbar .titleline { color: #496478; }
+.userbox { overflow-wrap: anywhere; }
+.page .page-heading p { color: #536b7d; }
+.dashboard-banner { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 22px; padding: 21px clamp(18px, 3vw, 36px); background: linear-gradient(115deg, #122d46, #205458); margin-bottom: 20px; }
+.dashboard-banner h1 { color: white; font-size: clamp(25px, 3vw, 38px); }
+.dashboard-banner p { color: #e3eef3; margin: 0; font-size: .95rem; }
+.dashboard-banner img { width: clamp(60px, 10vw, 110px); height: auto; flex-shrink: 0; }
+.report-controls { align-items: center; margin-bottom: 12px; }
+.filters { flex-wrap: wrap; }
+.filters button.active { background: var(--nd-teal); color: #fff; }
+.dates { padding: 12px; background: #fff; border: 1px solid var(--nd-border); border-radius: 12px; }
+.metric { border-top: 3px solid #397ba5; }
+.metric:nth-child(2) { border-top-color: #a77824; }
+.metric:nth-child(3) { border-top-color: #6375ba; }
+.metric:nth-child(4) { border-top-color: #278063; }
+.metric small { color: #536b7d; }
+.metric strong { font-variant-numeric: tabular-nums; }
+.chart-card .card-top { padding-bottom: 13px; border-bottom: 1px solid var(--nd-border); }
+.chart-desc { color: #536b7d; }
+.opinion-page .header { background: var(--nd-navy); }
+.opinion-page .btn.primary { background: var(--nd-teal); }
+
+@media (max-width: 760px) {
+  .login-layout { grid-template-columns: 1fr; max-width: 460px; }
+  .justice-panel { padding: 14px; }
+  .justice-panel img { width: 92px; }
+  .sidebar { height: auto; overflow: visible; }
+  .sidebar-bottom { display: block; margin: 4px 0 0; padding: 0; border: 0; font-size: 0; }
+  .sidebar-bottom .navbtn { font-size: .85rem; }
+  .report-controls { align-items: flex-start; }
+}
+@media (max-width: 420px) {
+  .login-screen { padding: 14px; }
+  .metric { padding: 12px; }
+  .metric i { display: none; }
+  .dashboard-banner { padding: 16px; }
+}
+@media print {
+  .dashboard-banner { display: none; }
+  .report-controls { display: block; }
+}
