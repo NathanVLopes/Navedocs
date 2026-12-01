@@ -1,0 +1,80 @@
+.navedocs-justice {
+  position: relative;
+  flex: 0 0 126px;
+  height: 94px;
+  color: #16454b;
+  background: #e6f3f1 url("/deusa-da-justica.png") center / contain no-repeat;
+  border-radius: 18px;
+}
+.navedocs-justice::before {
+  content: "";
+  position: absolute;
+  top: 32px;
+  left: 88px;
+  width: 2px;
+  height: 17px;
+  background: currentColor;
+}
+.navedocs-justice-beam {
+  --scale-direction: 1;
+  position: absolute;
+  top: 47px;
+  left: 68px;
+  width: 42px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.navedocs-justice-pan {
+  /* Counter the beam's rotation around each suspension point. */
+  --scale-direction: -1;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 20px;
+  margin-left: -10px;
+  transform-origin: 50% 0;
+}
+.navedocs-justice-pan + .navedocs-justice-pan {
+  left: 100%;
+}
+.navedocs-justice-pan::before,
+.navedocs-justice-pan::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 19px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 0;
+}
+.navedocs-justice-pan::before { transform: rotate(27deg); }
+.navedocs-justice-pan::after { transform: rotate(-27deg); }
+.navedocs-justice-pan > span {
+  position: absolute;
+  top: 17px;
+  left: 0;
+  width: 100%;
+  height: 8px;
+  border-radius: 2px 2px 10px 10px;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .navedocs-justice-beam,
+  .navedocs-justice-pan {
+    animation: navedocs-justice-balance 2s ease-in-out;
+  }
+}
+@keyframes navedocs-justice-balance {
+  0%, 100% { transform: rotate(0deg); }
+  26% { transform: rotate(calc(15deg * var(--scale-direction))); }
+  52% { transform: rotate(calc(-10deg * var(--scale-direction))); }
+  74% { transform: rotate(calc(5deg * var(--scale-direction))); }
+  90% { transform: rotate(calc(-2deg * var(--scale-direction))); }
+}
+
+@media (max-width: 420px) {
+  .navedocs-justice { zoom: .78; }
+}
