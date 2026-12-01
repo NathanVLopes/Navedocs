@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extractAitFields } from '../pareceres/ocr-fields.mjs';
 import { recognizeAit } from '../pareceres/ocr.mjs';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -58,7 +59,7 @@ test('faz OCR de imagem e usa apenas a imagem no trabalhador simulado',async()=>
 
 test('PDF pesquisável usa camada de texto sem chamar OCR',async()=>{
  const content='NÚMERO DO AUTO N010162492. '.repeat(7);
- const pdfjs={getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:async()=>({getTextContent:async()=>({items:[{str:content,transform:[0,0,0,0,0,1]}]})}),destroy:async()=>{}})})};
+ const pdfjs={getDocument:()=>({promise:Promise.resolve({numPages:1,getPage:async()=>({getTextContent:async()=>({items:[{str:content,transform:[0,0,0,0,0,1]}]})}),}),destroy:async()=>{}})};
  const result=await recognizeAit(Buffer.from('%PDF-test'),'application/pdf',{adapters:{canvas:{},pdfjs}});
  assert.equal(result.method,'pdf_texto');
  assert.equal(result.scannedPages,0);
@@ -72,7 +73,7 @@ test('PDF digitalizado usa renderização e OCR simulado',async()=>{
      getTextContent:async()=>({items:[]}),
      getViewport:({scale})=>({width:400*scale,height:600*scale}),
      render:()=>({promise:Promise.resolve()}),cleanup:()=>{}
-   }),destroy:async()=>{}})})};
+   }),}),destroy:async()=>{}})};
  const canvas={createCanvas:()=>({getContext:()=>({}),encode:async()=>Buffer.from('png')})};
  const tesseract={createWorker:async()=>({recognize:async()=>{recognized++;return{data:{text:sample}}},terminate:async()=>{}})};
  const result=await recognizeAit(Buffer.from('%PDF-scan'),'application/pdf',{adapters:{canvas,pdfjs,tesseract}});
@@ -82,14 +83,24 @@ test('PDF digitalizado usa renderização e OCR simulado',async()=>{
 });
 
 test('PDFs com mais de três páginas são recusados',async()=>{
- const pdfjs={getDocument:()=>({promise:Promise.resolve({numPages:4,destroy:async()=>{}})})};
+ const pdfjs={getDocument:()=>({promise:Promise.resolve({numPages:4,}),destroy:async()=>{}})};
  await assert.rejects(()=>recognizeAit(Buffer.from('%PDF-many'),'application/pdf',{adapters:{canvas:{},pdfjs}}),/mais de 3 páginas/);
 });
 
-test('a interface exige revisão antes de aplicar os campos',()=>{
+test('a interface exige seleção para substituir campos divergentes',()=>{
  const html=fs.readFileSync(path.join(process.cwd(),'public/pareceres.html'),'utf8');
  const js=fs.readFileSync(path.join(process.cwd(),'public/pareceres-ocr.js'),'utf8');
  assert.match(html,/id="ocr-review"/);
  assert.match(js,/if \(!cb.checked\) continue/);
- assert.match(js,/campos/);
+ assert.match(js,/if \(!existing\) \{\s*field.value = suggested/);
+});
+
+test('lê um PDF pesquisável com a versão real do PDF.js', async () => {
+ const pdf = await PDFDocument.create();
+ const page = pdf.addPage();
+ const font = await pdf.embedFont(StandardFonts.Helvetica);
+ sample.split('\n').forEach((line, index) => page.drawText(line, {font, x:36, y:780-index*40}));
+ const result = await recognizeAit(Buffer.from(await pdf.save()), 'application/pdf');
+ assert.equal(result.method, 'pdf_texto');
+ assert.equal(extractAitFields(result.text).ait, 'N010162492');
 });

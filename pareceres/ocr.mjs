@@ -1,11 +1,12 @@
 /**
  * NAVEDOCS — extração local de AIT. Os documentos não são transmitidos a APIs de terceiros.
- * O Tesseract.js pode baixar APENAS arquivos públicos de idioma no primeiro uso;
- * configure NAVEDOCS_OCR_LANG_PATH para usar os modelos de idioma hospedados internamente.
+ * O modelo padrão de português é instalado com o aplicativo.
  */
 import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
+const require = createRequire(import.meta.url);
 const MAX_PAGES = 3;
 const MAX_PIXELS = 3_000_000;
 const MAX_TEXT = 100_000;
@@ -14,13 +15,15 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
 function safePdfText(items) {
   // Mantém a sequência de leitura e diferencia linhas aproximadas por coordenada.
   let y = null; const out = [];
+  let length = 0;
   for (const item of items || []) {
     if (typeof item.str !== 'string') continue;
     const current = Array.isArray(item.transform) ? item.transform[5] : null;
     if (y !== null && current !== null && Math.abs(y - current) > 3) out.push('\n');
-    out.push(item.str, ' ');
+    out.push(item.str, item.hasEOL ? '\n' : ' ');
     if (current !== null) y = current;
-    if (out.join('').length >= MAX_TEXT) break;
+    length += item.str.length + 2;
+    if (length >= MAX_TEXT) break;
   }
   return out.join('').slice(0, MAX_TEXT);
 }
@@ -44,14 +47,14 @@ export async function recognizeAit(buffer, mime, { privateRoot, adapters = {} } 
   const ocr = async (image) => {
     if (!worker) {
       const { createWorker } = adapters.tesseract || await import('tesseract.js');
-      const workerOpts = {};
-      if (process.env.NAVEDOCS_OCR_LANG_PATH) workerOpts.langPath = process.env.NAVEDOCS_OCR_LANG_PATH;
+      const { langPath } = adapters.tesseract ? {} : require('@tesseract.js-data/por');
+      const workerOpts = { langPath: process.env.NAVEDOCS_OCR_LANG_PATH || langPath };
       if (privateRoot) {
         const cacheDir = path.join(privateRoot, 'ocr-language-cache');
         mkdirSync(cacheDir, { recursive: true });
-        workerOpts.cachePath = path.join(cacheDir, 'por_eng');
+        workerOpts.cachePath = cacheDir;
       }
-      worker = await createWorker(['por', 'eng'], 1, workerOpts);
+      worker = await createWorker('por', 1, workerOpts);
     }
     ocrPages++;
     const { data } = await worker.recognize(image);
@@ -70,8 +73,8 @@ export async function recognizeAit(buffer, mime, { privateRoot, adapters = {} } 
     }
     const pdfjs = adapters.pdfjs || await import('pdfjs-dist/legacy/build/pdf.mjs');
     const task = pdfjs.getDocument({ data: new Uint8Array(buffer), useSystemFonts: true, isEvalSupported: false });
-    const pdf = await task.promise;
     try {
+      const pdf = await task.promise;
       if (pdf.numPages > MAX_PAGES) {
         throw new Error(`AIT PDF com mais de ${MAX_PAGES} páginas. Envie apenas as páginas do auto.`);
       }
@@ -95,7 +98,7 @@ export async function recognizeAit(buffer, mime, { privateRoot, adapters = {} } 
       method = ocrPages ? 'pdf_com_ocr' : 'pdf_texto';
       return { text: text.slice(0, MAX_TEXT), method, scannedPages: ocrPages, pages: pdf.numPages };
     } finally {
-      await pdf.destroy();
+      await task.destroy();
     }
   } finally {
     if (worker) await worker.terminate();
