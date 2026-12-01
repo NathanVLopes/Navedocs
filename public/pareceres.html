@@ -33,8 +33,38 @@
           <div><div class="eyebrow">ANÁLISE DE DEFESA DE AUTUAÇÃO</div><h2 id="editing-title">Novo parecer</h2><p>Confira os dados do AIT antes de redigir a fundamentação.</p></div>
           <span class="tag">Rascunho</span>
         </div>
+        <section class="section" aria-labelledby="heading-ait">
+          <h3 id="heading-ait"><span>01</span> Auto de Infração</h3>
+          <p>Selecione um PDF ou uma imagem do auto. Você também pode colar um print com Ctrl+V. Os dados reconhecidos serão preenchidos no cabeçalho e poderão ser editados.</p>
+          <label class="upload" for="ait-upload">Selecionar AIT original em PDF, JPG ou PNG
+            <small>Máximo 10 MB · Um arquivo por parecer</small>
+            <input id="ait-upload" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+          </label>
+          <div class="actions">
+            <button class="btn" id="upload-button" type="button">Importar arquivo novamente</button>
+            <a id="ait-download" class="btn" href="#" hidden>Baixar AIT</a>
+          </div>
+          <p id="upload-status" role="status" aria-live="polite">Nenhum AIT anexado</p>
+          <div class="ocr-tools">
+            <button class="btn primary" id="ocr-run" type="button" disabled>Tentar leitura novamente</button>
+            <p id="ocr-notice" role="status" aria-live="polite"></p>
+          </div>
+          <section id="ocr-review" class="ocr-review" aria-label="Conferência dos campos extraídos" hidden>
+            <h4>Campos com valores diferentes</h4>
+            <p>Marque os valores que deseja substituir no cabeçalho.</p>
+            <div id="ocr-review-rows" class="ocr-review-rows"></div>
+            <div class="actions"><button class="btn primary" type="button" id="ocr-apply">Aplicar campos selecionados</button><button class="btn" type="button" id="ocr-cancel">Descartar sugestões</button></div>
+          </section>
+          <details>
+            <summary>Extrair campos de texto copiado do AIT (sem OCR)</summary>
+            <label>Texto copiado do documento
+              <textarea id="ait-text" rows="6" maxlength="120000" placeholder="Cole o texto do Auto de Infração."></textarea>
+            </label>
+            <button class="btn" id="extract" type="button">Sugerir campos</button>
+          </details>
+        </section>
         <section class="section" aria-labelledby="heading-origem">
-          <h3 id="heading-origem"><span>01</span> Identificação do processo</h3>
+          <h3 id="heading-origem"><span>02</span> Cabeçalho do parecer</h3>
           <p>Vincular a uma solicitação é opcional. O identificador deve ser o ID interno da solicitação no NAVEDOCS, não seu número de protocolo.</p>
           <label>ID da solicitação (opcional)<input name="requestId" type="number" min="1" step="1" placeholder="Ex.: 123"></label>
           <div class="fields" id="fields"></div>
@@ -42,17 +72,19 @@
             <select id="requerente-tipo" name="requerenteTipo">
               <option value="proprietario">Proprietário</option>
               <option value="condutor">Condutor</option>
-              <option value="outro">Representante ou outro requerente</option>
+              <option value="infrator">Infrator</option>
+              <option value="outro">Representante ou outra pessoa</option>
             </select>
           </label>
           <div class="actions"><button class="btn" type="button" id="use-name">Preencher requerente conforme seleção</button></div>
         </section>
         <section class="section" aria-labelledby="heading-resultado">
-          <h3 id="heading-resultado"><span>02</span> Resultado e fundamento</h3>
+          <h3 id="heading-resultado"><span>03</span> Resultado e fundamento</h3>
           <p>Selecione a classificação administrativa para a minuta. O sistema não decide automaticamente.</p>
           <div class="fields">
             <label>Resultado
               <select id="resultado" name="resultado">
+                <option value="">Selecione o resultado</option>
                 <option value="indeferido">Indeferido</option>
                 <option value="deferido">Deferido</option>
                 <option value="nao_conhecido">Não conhecido / inadmissível</option>
@@ -60,37 +92,7 @@
             </label>
             <label>Motivo principal<select id="motivo" name="motivo"></select></label>
           </div>
-          <p class="note">O fundamento deve ser confirmado com base nos autos e nas normas aplicáveis. Intempestividade e ilegitimidade são tratadas como questões de admissibilidade.</p>
-        </section>
-        <section class="section" aria-labelledby="heading-ait">
-          <h3 id="heading-ait"><span>03</span> Auto de Infração</h3>
-          <p>Salve o parecer antes de anexar. O arquivo original será preservado em armazenamento privado e incluído na minuta PDF.</p>
-          <label class="upload" for="ait-upload">Selecionar AIT original em PDF, JPG ou PNG
-            <small>Máximo 10 MB · Um arquivo por parecer</small>
-            <input id="ait-upload" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
-          </label>
-          <div class="actions">
-            <button class="btn" id="upload-button" type="button">Anexar AIT</button>
-            <a id="ait-download" class="btn" href="#" hidden>Baixar AIT</a>
-          </div>
-          <p id="upload-status" role="status" aria-live="polite">Nenhum AIT anexado</p>
-          <div class="ocr-tools">
-            <button class="btn primary" id="ocr-run" type="button" disabled>Reconhecer dados do AIT</button>
-            <p id="ocr-notice" role="status" aria-live="polite">Após anexar o auto, o sistema tentará ler os dados automaticamente.</p>
-          </div>
-          <section id="ocr-review" class="ocr-review" aria-label="Conferência dos campos extraídos" hidden>
-            <h4>Confira os dados encontrados</h4>
-            <p>Somente os campos marcados serão preenchidos. Você pode corrigir o texto sugerido antes de aplicar.</p>
-            <div id="ocr-review-rows" class="ocr-review-rows"></div>
-            <div class="actions"><button class="btn primary" type="button" id="ocr-apply">Aplicar campos selecionados</button><button class="btn" type="button" id="ocr-cancel">Descartar sugestões</button></div>
-          </section>
-          <details>
-            <summary>Extrair campos de texto copiado do AIT (sem OCR)</summary>
-            <label>Texto copiado do documento
-              <textarea id="ait-text" rows="6" maxlength="120000" placeholder="Cole o texto extraído de um PDF pesquisável. Imagens digitalizadas ainda exigem preenchimento manual."></textarea>
-            </label>
-            <button class="btn" id="extract" type="button">Sugerir campos</button>
-          </details>
+          <p class="note">Use a fundamentação abaixo para descrever as razões do caso e registrar motivos complementares.</p>
         </section>
         <section class="section" aria-labelledby="heading-redacao">
           <h3 id="heading-redacao"><span>04</span> Redação do parecer</h3>
@@ -111,7 +113,8 @@
           <span>O PDF gerado será identificado como MINUTA, sem validade de decisão assinada.</span>
           <div class="actions">
             <button class="btn primary" type="submit" id="save">Salvar rascunho</button>
-            <button class="btn" type="button" id="pdf">Gerar minuta em PDF</button>
+            <button class="btn" type="button" id="word">Baixar Word editável</button>
+            <button class="btn" type="button" id="pdf">Salvar minuta em PDF</button>
           </div>
         </div>
         <p id="notice" role="status" aria-live="polite" style="margin:0 32px 20px"></p>
