@@ -33,7 +33,7 @@ export function registerAitOcrRoutes({ app, auth, lookup, privateRoot, directory
       return res.json({
         campos, metodo: result.method, paginas: result.pages,
         aviso: Object.keys(campos).length
-          ? 'Dados sugeridos pela leitura do AIT. Confira cada informação antes de aplicar; os campos não foram alterados automaticamente.'
+          ? 'Confira os dados reconhecidos com o AIT original.'
           : 'Não foi possível reconhecer campos com segurança. Confira a legibilidade do AIT e preencha manualmente.'
       });
     } catch (error) {

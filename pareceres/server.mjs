@@ -1,3 +1,5 @@
+import { generateParecerWord } from './word.mjs';
+import { extractAitFields } from './ocr-fields.mjs';
 import { registerAitOcrRoutes } from './ocr-routes.mjs';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -5,45 +7,49 @@ import path from 'node:path';
 import multer from 'multer';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 
-const FIELDS = ['processo','ait','tipificacao','data','marcaModelo','placa','cor','proprietario','condutor','requerente','baseLegal','relatorio','tese','fundamentacao','conclusao','observacoes'];
+const FIELDS = ['processo','ait','tipificacao','data','marcaModelo','placa','cor','proprietario','condutor','infrator','requerente','baseLegal','relatorio','tese','fundamentacao','conclusao','observacoes'];
 export const RESULTADOS = {
   deferido: ['irregularidade_ait','erro_material','sinalizacao_irregular','outro'],
-  indeferido: ['auto_consistente','alegacoes_insuficientes','provas_insuficientes','outro'],
+  indeferido: ['auto_consistente','alegacoes_insuficientes','provas_insuficientes','ausencia_vicio','divergencia_nao_comprovada','outro'],
   nao_conhecido: ['intempestividade','ilegitimidade','representacao','outro'],
 };
 export const MOTIVOS = {
   irregularidade_ait:'INCONSISTÊNCIA OU IRREGULARIDADE DO AIT',erro_material:'ERRO MATERIAL RELEVANTE',sinalizacao_irregular:'SINALIZAÇÃO IRREGULAR COMPROVADA',
   auto_consistente:'AUTO CONSISTENTE',alegacoes_insuficientes:'ALEGAÇÕES NÃO COMPROVADAS',provas_insuficientes:'PROVAS INSUFICIENTES',
+  ausencia_vicio:'VÍCIO FORMAL NÃO IDENTIFICADO',divergencia_nao_comprovada:'DIVERGÊNCIA NÃO COMPROVADA',
   intempestividade:'INTEMPESTIVIDADE',ilegitimidade:'ILEGITIMIDADE DO REQUERENTE',representacao:'IRREGULARIDADE DE REPRESENTAÇÃO',outro:'OUTRO FUNDAMENTO',
 };
+export const REQUERENTES = { proprietario:'Proprietário', condutor:'Condutor', infrator:'Infrator', outro:'Outro requerente' };
+
 export function validateParecer(body) {
-  const resultado=String(body?.resultado||'');const motivo=String(body?.motivo||'');
-  if(!RESULTADOS[resultado]?.includes(motivo))throw Error('Resultado e motivo incompatíveis.');
-  const out={resultado,motivo,requestId:null,documento:{}};
+  const resultado = String(body?.resultado || '');
+  const motivo = String(body?.motivo || '');
+  const decisaoPendente = !resultado && !motivo;
+  if (!decisaoPendente && !RESULTADOS[resultado]?.includes(motivo)) throw Error('Resultado e motivo incompatíveis.');
+  // A tabela existente exige um resultado. O marcador preserva os rascunhos
+  // importados sem decisão e mantém a compatibilidade com os registros antigos.
+  const out = {
+    resultado: decisaoPendente ? 'nao_conhecido' : resultado,
+    motivo: decisaoPendente ? 'outro' : motivo,
+    requestId: null,
+    documento: decisaoPendente ? { decisaoPendente: true } : {},
+  };
   if(body.requestId!==null&&body.requestId!==''&&body.requestId!==undefined){const id=Number(body.requestId);if(!Number.isSafeInteger(id)||id<1)throw Error('Solicitação vinculada inválida.');out.requestId=id;}
   const src=body.documento;
   if(!src||typeof src!=='object'||Array.isArray(src))throw Error('Campos do documento ausentes.');
-  for(const f of FIELDS){if(typeof src[f]!=='string')throw Error('Campo inválido: '+f);if(src[f].length>(['relatorio','tese','fundamentacao','conclusao','observacoes'].includes(f)?10000:240))throw Error('Texto excede o limite: '+f);out.documento[f]=src[f].trim();}
-  if(!['proprietario','condutor','outro'].includes(String(body.requerenteTipo)))throw Error('Tipo do requerente inválido.');
+  for (const f of FIELDS) {
+    const value = f === 'infrator' && src[f] === undefined ? '' : src[f];
+    if (typeof value !== 'string') throw Error('Campo inválido: '+f);
+    const limit = ['relatorio','tese','fundamentacao','conclusao','observacoes'].includes(f) ? 10000 : 240;
+    if (value.length > limit) throw Error('Texto excede o limite: '+f);
+    out.documento[f] = value.trim();
+  }
+  if(!Object.hasOwn(REQUERENTES, String(body.requerenteTipo)))throw Error('Tipo do requerente inválido.');
   out.requerenteTipo=String(body.requerenteTipo);
   return out;
 }
 
-function tidy(x){return String(x||'').replace(/\s+/g,' ').trim();}
-export function extractFromText(text){
- const t=String(text||'').slice(0,120000), f={};
- const rules={
-  ait:/(?:N[ÚU]MERO\s+DO\s+AUTO|AUTO\s+DE\s+INFRA[ÇC][ÃA]O|AUTO\s+N[º°O.]*)\s*[:#-]?\s*([A-Z]{1,3}\s*\d{7,12})/i,
-  tipificacao:/(?:C[ÓO]DIGO\s+DE\s+ENQUADRAMENTO|TIPIFICA[ÇC][ÃA]O)\s*[:#-]?\s*(\d{4}[-.]?\d)/i,
-  data:/(?:DATA\s+(?:DA\s+)?INFRA[ÇC][ÃA]O|DATA)\s*[:#-]?\s*(\d{2}\/\d{2}\/\d{4})/i,
-  placa:/(?:PLACA(?:\s+DO\s+VE[ÍI]CULO)?)\s*[:#-]?\s*([A-Z]{3}[- ]?[0-9][A-Z0-9][0-9]{2})/i,
-  marcaModelo:/(?:MARCA\s*\/\s*MODELO|MARCA\s+MODELO)\s*[:#-]?\s*([^\n\r]{3,60})/i,
-  proprietario:/(?:NOME\s+DO\s+PROPRIET[ÁA]RIO|PROPRIET[ÁA]RIO)\s*[:#-]?\s*([^\r\n]{3,100})/i,
-  condutor:/(?:NOME\s+DO\s+CONDUTOR|CONDUTOR)\s*[:#-]?\s*([^\r\n]{3,100})/i,
- };
- for(const [k,re] of Object.entries(rules)){const m=t.match(re);if(m)f[k]=tidy(m[1]);}
- return f;
-}
+export const extractFromText = extractAitFields;
 
 export function registerParecerRoutes({app,db,auth,root,privateRoot}){
  const directory=path.join(privateRoot,'pareceres-ait');mkdirSync(directory,{recursive:true});
@@ -70,7 +76,10 @@ export function registerParecerRoutes({app,db,auth,root,privateRoot}){
  }});
  const one= (req,res,next)=>upload.single('ait')(req,res,error=>error?res.status(400).json({error:error.message}):next());
  const lookup=(req,res,next)=>{const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Identificador inválido.'});req.parecer=db.prepare('SELECT * FROM pareceres_analise WHERE id=?').get(id);if(!req.parecer)return res.status(404).json({error:'Parecer não encontrado.'});next();};
- const rowPublic=p=>({id:p.id,requestId:p.request_id,resultado:p.resultado,motivo:p.motivo,requerenteTipo:p.requerente_tipo,documento:JSON.parse(p.documento_json),estado:p.estado,temAit:!!p.ait_filename,nomeAit:p.ait_original_name,createdAt:p.created_at,updatedAt:p.updated_at});
+ const rowPublic = p => {
+  const documento = JSON.parse(p.documento_json);
+  return {id:p.id,requestId:p.request_id,resultado:documento.decisaoPendente ? '' : p.resultado,motivo:documento.decisaoPendente ? '' : p.motivo,requerenteTipo:p.requerente_tipo,documento,estado:p.estado,temAit:!!p.ait_filename,nomeAit:p.ait_original_name,createdAt:p.created_at,updatedAt:p.updated_at};
+ };
  function audit(id,actor,action){db.prepare('INSERT INTO pareceres_audit(parecer_id,actor_id,action,created_at) VALUES (?,?,?,?)').run(id,actor,action,new Date().toISOString());}
  function checkLink(requestId){if(requestId&&!db.prepare('SELECT 1 FROM requests WHERE id=?').get(requestId))throw Error('Solicitação não localizada.');}
  app.get('/pareceres',auth,(req,res)=>{res.set('Cache-Control','private, no-store');res.sendFile(path.join(root,'public','pareceres.html'));});
@@ -87,13 +96,27 @@ export function registerParecerRoutes({app,db,auth,root,privateRoot}){
   const name=randomBytes(18).toString('hex')+(m==='application/pdf'?'.pdf':m==='image/png'?'.png':'.jpg');
   writeFileSync(path.join(directory,name),b,{flag:'wx',mode:0o600});
   db.prepare('UPDATE pareceres_analise SET ait_filename=?,ait_mime=?,ait_original_name=?,updated_by=?,updated_at=? WHERE id=?').run(name,m,path.basename(req.file.originalname).slice(0,150),req.user.id,new Date().toISOString(),req.parecer.id);
-  audit(req.parecer.id,req.user.id,'ait_anexado');res.json({ok:true,extractionStatus:'manual_required',message:'AIT original anexado. Preencha ou confira os dados; OCR de imagem ainda não está disponível.'});
+  audit(req.parecer.id,req.user.id,'ait_anexado');res.json({ok:true,message:'AIT original anexado. Preparando a leitura automática.'});
  });
  app.get('/api/pareceres/:id/ait',auth,lookup,(req,res)=>{const p=req.parecer;if(!p.ait_filename)return res.status(404).json({error:'AIT não anexado.'});res.set({'Content-Type':p.ait_mime,'Content-Disposition':'attachment; filename="ait-original'+path.extname(p.ait_filename)+'"','Cache-Control':'private, no-store'});res.sendFile(path.join(directory,p.ait_filename));});
  app.post('/api/pareceres/interpretar-texto',auth,(req,res)=>{const input=String(req.body?.texto||'');if(input.length>120000)return res.status(413).json({error:'Texto muito longo.'});res.json({campos:extractFromText(input),metodo:'texto_colado',aviso:'Extração preliminar: conferir cada campo no documento original.'});});
  app.get('/api/pareceres/:id/minuta.pdf',auth,lookup,async(req,res)=>{
+  if (JSON.parse(req.parecer.documento_json).decisaoPendente) {
+   return res.status(422).json({error:'Escolha o resultado e o motivo antes de salvar em PDF.'});
+  }
   try {const bytes=await generateParecerPdf(req.parecer,directory);res.set({'Content-Type':'application/pdf','Content-Disposition':`attachment; filename="parecer-minuta-${req.parecer.id}.pdf"`,'Cache-Control':'private, no-store'});res.send(Buffer.from(bytes));audit(req.parecer.id,req.user.id,'minuta_pdf');}
   catch(e){console.error('Erro na geração do parecer',e);res.status(422).json({error:'Não foi possível gerar o PDF. Confira o AIT e os campos.'});}
+ });
+ app.get('/api/pareceres/:id/minuta.docx', auth, lookup, async (req, res) => {
+  try {
+   const bytes = await generateParecerWord(req.parecer, MOTIVOS, REQUERENTES);
+   audit(req.parecer.id, req.user.id, 'minuta_word');
+   res.set({'Content-Type':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','Content-Disposition':`attachment; filename="parecer-minuta-${req.parecer.id}.docx"`,'Cache-Control':'private, no-store'});
+   res.send(bytes);
+  } catch (error) {
+   console.error('Falha na geração da minuta Word:', error.name);
+   res.status(422).json({error:'Não foi possível gerar o arquivo Word.'});
+  }
  });
  registerAitOcrRoutes({app,auth,lookup,privateRoot,directory,audit});
 }
@@ -110,7 +133,7 @@ export async function generateParecerPdf(p,dir){
  function section(h,content){heading(h);line(content||'[Texto a elaborar e revisar pelo responsável.]');y-=10;}
  const d=JSON.parse(p.documento_json);newPage();heading('PARECER ADMINISTRATIVO DE TRANSITO - MINUTA');
  const result={deferido:'DEFERIDO',indeferido:'INDEFERIDO',nao_conhecido:'NAO CONHECIDO'}[p.resultado];
- field('PROCESSO No',d.processo);field('RESULTADO',result);field('MOTIVO',MOTIVOS[p.motivo]);field('AUTO DE INFRACAO',d.ait);field('TIPIFICACAO',d.tipificacao);field('DATA',d.data);field('MARCA/MODELO',d.marcaModelo);field('PLACA',d.placa);field('COR',d.cor);field('PROPRIETARIO',d.proprietario);field('CONDUTOR',d.condutor);field('REQUERENTE',d.requerente);field('BASE LEGAL',d.baseLegal);y-=6;
+ field('PROCESSO No',d.processo);field('RESULTADO',result);field('MOTIVO',MOTIVOS[p.motivo]);field('AUTO DE INFRACAO',d.ait);field('TIPIFICACAO',d.tipificacao);field('DATA',d.data);field('MARCA/MODELO',d.marcaModelo);field('PLACA',d.placa);field('COR',d.cor);field('PROPRIETARIO',d.proprietario);field('CONDUTOR',d.condutor);if(d.infrator)field('INFRATOR',d.infrator);field('REQUERENTE',d.requerente);field('TIPO DO REQUERENTE',REQUERENTES[p.requerente_tipo]);field('BASE LEGAL',d.baseLegal);y-=6;
  section('RELATORIO',d.relatorio);
  if(p.ait_filename){heading('AUTO DE INFRACAO - DOCUMENTO ORIGINAL ANEXO');const buf=readFileSync(path.join(dir,p.ait_filename));if(p.ait_mime==='application/pdf'){
    const src=await PDFDocument.load(buf,{ignoreEncryption:false});const indexes=src.getPageIndices();if(indexes.length>15)throw Error('AIT com mais de 15 páginas.');const pages=await doc.copyPages(src,indexes);for(const cp of pages){doc.addPage(cp);}newPage();
