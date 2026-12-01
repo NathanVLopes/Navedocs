@@ -168,11 +168,13 @@ app.post('/api/me/presence',auth,(req,res)=>{
 app.get('/api/me',auth,(req,res)=>res.json({user:req.user}));
 
 // Ativação independente do upload público: chat desligado por padrão até revisão do piloto.
-const chatEnabled=process.env.NAVEDOCS_CHAT_ENABLED==='1';
-app.use(['/api/citizen/chat','/api/staff/chat'],(req,res,next)=>{
- if(!chatEnabled)return res.status(503).json({error:'Chat indisponível até a ativação administrativa.'});
- next();
-});
+const chatEnabled = process.env.NAVEDOCS_CHAT_ENABLED === '1';
+const teamChatEnabled = chatEnabled || process.env.NAVEDOCS_TEAM_CHAT_ENABLED === '1';
+function chatGate(enabled) {
+ return (req,res,next) => enabled ? next() : res.status(503).json({error:'Chat indisponível até a ativação administrativa.'});
+}
+app.use(['/api/citizen/chat','/api/staff/chat/request','/api/staff/chat/unread'], chatGate(chatEnabled));
+app.use('/api/staff/chat/team', chatGate(teamChatEnabled));
 // Chats isolados por canal e protocolo. Sem WebSocket obrigatório: polling leve.
 const sha256=value=>createHash('sha256').update(value).digest('hex');
 const CHAT_LIMIT=50;
