@@ -349,7 +349,8 @@ app.post('/api/requests', (req,res,next)=>{
  const isSynthetic = internalPilot && cpf === '00000000000';
  if(internalPilot && !realDataApproved && !isSynthetic)
    return res.status(400).json({error:'Neste teste use o CPF fictício 000.000.000-00 e anexos fictícios.'});
- if(name.length<3||name.length>120||(!isSynthetic&&!validCpf(cpf))||!SERVICES.includes(service)||!files.length)return res.status(400).json({error:'Confira nome, CPF, tipo de solicitação e anexos.'});
+ if(!isSynthetic&&!validCpf(cpf))return res.status(400).json({error:'CPF inválido. Confira os 11 dígitos.'});
+ if(name.length<3||name.length>120||!SERVICES.includes(service)||!files.length)return res.status(400).json({error:'Confira o nome, o tipo de solicitação e os anexos.'});
  if(files.some(f=>!detect(f.buffer)))return res.status(400).json({error:'Arquivos aceitos: PDF, JPG e PNG válidos.'});
  const inserted=[];let id;const now=new Date().toISOString();const protocol='NAV-'+new Date().getUTCFullYear()+'-'+randomBytes(5).toString('hex').toUpperCase();const chatCode=randomBytes(32).toString('hex');
  try{db.exec('BEGIN IMMEDIATE');let a=db.prepare('INSERT INTO requests(protocol,citizen_name,cpf,service,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(protocol,name,cpf,service,now,now);id=Number(a.lastInsertRowid);
