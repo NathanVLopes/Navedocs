@@ -146,8 +146,17 @@
   margin-inline-end: clamp(0px, 2vw, 28px);
 }
 .dashboard-scale .upload-scale-art {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  aspect-ratio: 504 / 376;
+  width: 100%;
   max-width: 345px;
   margin: -12px auto -8px;
+}
+.dashboard-scale .upload-scale-art > :is(img, svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .dashboard-scale[data-tilt="pending"] { --scale-angle: -10deg; }
 .dashboard-scale[data-tilt="done"] { --scale-angle: 10deg; }
