@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="/receipt-page.css">
 <link rel="stylesheet" href="/navedocs-theme.css"><link rel="stylesheet" href="/navedocs-intro.css">
 <script defer src="/navedocs-intro.js"></script>
+  <link rel="stylesheet" href="/upload-scale.css">
 </head>
 
 <body>
@@ -63,7 +64,7 @@
     </div>
   </header>
 
-  <main class="public-main">
+  <main class="public-main upload-layout">
 
     <section class="hero">
       <span class="kicker">ATENDIMENTO DIGITAL</span>
@@ -95,6 +96,35 @@
         </div>
       </div>
     </section>
+
+    <aside class="upload-scale" aria-labelledby="upload-scale-title" data-state="idle">
+      <div class="upload-scale-heading">
+        <h2 id="upload-scale-title">Etapas do envio</h2>
+        <p id="upload-scale-status" role="status">Preencha os dados e selecione os documentos.</p>
+      </div>
+      <div class="upload-scale-art" aria-hidden="true">
+        <img src="/deusa-da-justica.png" width="504" height="376" alt="">
+        <svg viewBox="0 0 504 376" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path class="upload-scale-frame" d="M350 107v64"/>
+          <g class="upload-scale-beam">
+            <path class="upload-scale-frame" d="M252 179h196M350 170l-98 9m98-9 98 9"/>
+            <g class="upload-scale-pan upload-scale-pan-data">
+              <path d="m252 179-33 67h66l-33-67Z"/>
+              <path class="upload-scale-bowl" d="M219 246h66c-3 17-17 28-33 28s-30-11-33-28Z"/>
+            </g>
+            <g class="upload-scale-pan upload-scale-pan-docs">
+              <path d="m448 179-33 67h66l-33-67Z"/>
+              <path class="upload-scale-bowl" d="M415 246h66c-3 17-17 28-33 28s-30-11-33-28Z"/>
+            </g>
+          </g>
+          <circle class="upload-scale-pivot" cx="350" cy="179" r="6"/>
+        </svg>
+      </div>
+      <dl class="upload-scale-steps">
+        <div id="upload-scale-data"><dt>Dados</dt><dd>A preencher</dd></div>
+        <div id="upload-scale-docs"><dt>Documentos</dt><dd>A selecionar</dd></div>
+      </dl>
+    </aside>
 
     <section class="surface form-card">
 
@@ -133,7 +163,9 @@
               maxlength="14"
               required
               placeholder="000.000.000-00"
+              aria-describedby="upload-cpf-error"
             >
+            <small class="upload-cpf-error" id="upload-cpf-error" role="alert"></small>
           </label>
 
           <label class="field">
