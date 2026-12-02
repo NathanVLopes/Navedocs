@@ -13,7 +13,7 @@
  .sidebar,.admin-topbar,.filters,.dates,#print-report,#presentation-toggle,.sidebar-bottom,.btn,.navbtn,.header-actions{display:none!important}
  body:has(#tab-dashboard:not(.hidden)):has(#app-view:not(.hidden)) #app-view,
  body:has(#tab-dashboard:not(.hidden)):has(#app-view:not(.hidden)) :is(#tab-dashboard,.admin-main,.page){width:100%!important;max-width:none!important;padding:0!important;margin:0!important}
- #tab-dashboard>.page-heading:before{content:'NAVETRAN · NAVEDOCS — RELATÓRIO DE ATENDIMENTOS';display:block;font-weight:700;font-size:15pt;margin-bottom:5mm;color:#102d4b}
+ #tab-dashboard .report-controls:before{content:'NAVETRAN · NAVEDOCS — RELATÓRIO DE ATENDIMENTOS';display:block;font-weight:700;font-size:15pt;margin-bottom:5mm;color:#102d4b}
  .surface{box-shadow:none!important;border:1px solid #ccd5dc!important;break-inside:avoid}
  .charts{display:grid!important;grid-template-columns:1fr!important;gap:8mm!important}
  .chart-card{break-inside:avoid}

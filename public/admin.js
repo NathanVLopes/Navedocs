@@ -35,7 +35,15 @@ function showTab(tab) {
    () => state.tab === 'teamchat' && !$('#app-view').classList.contains('hidden'), state.user.id);
  }
 }
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
+ const tab = button.dataset.tab;
+ showTab(tab);
+ if (button.closest('.dashboard-shortcuts') && state.tab === tab) {
+  const heading = $('#tab-' + tab + ' h1');
+  heading.tabIndex = -1;
+  heading.focus();
+ }
+}));
 $('#open-internal-upload').addEventListener('click',()=>{window.location.assign('/interno');});
 function localDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function markPeriod(value) {
@@ -73,7 +81,7 @@ const nf = value => numberFormat.format(value || 0);
 const empty = '<p class="empty">Nenhum registro no período selecionado.</p>';
 const displayDate = value => value.split('-').reverse().join('/');
 const dashboardScale = $('#dashboard-scale');
-const scaleButtons = dashboardScale.querySelectorAll('[data-scale-status]');
+const dashboardLinks = $('#tab-dashboard').querySelectorAll('[data-dashboard-status]');
 let scalePeriod = null;
 let requestPeriod = null;
 
@@ -88,7 +96,7 @@ function renderDashboardScale(totals, start, end) {
  $('#scale-done').textContent = totals.available ? nf(done) : '—';
  dashboardScale.dataset.tilt = pending === done ? 'balanced' : pending > done ? 'pending' : 'done';
  scalePeriod = totals.available ? {start,end} : null;
- scaleButtons.forEach(button => { button.disabled = !scalePeriod; });
+ dashboardLinks.forEach(button => { button.disabled = !scalePeriod; });
 }
 
 function setRequestPeriod(period) {
@@ -97,14 +105,19 @@ function setRequestPeriod(period) {
  $('#requests-period-label').textContent = period ? describePeriod(period.start, period.end) : '';
 }
 
-scaleButtons.forEach(button => button.addEventListener('click', () => {
+dashboardLinks.forEach(button => button.addEventListener('click', () => {
  if (!scalePeriod) return;
  $('#search').value = '';
- $('#status-filter').value = button.dataset.scaleStatus;
+ $('#status-filter').value = button.dataset.dashboardStatus;
  setRequestPeriod(scalePeriod.start || scalePeriod.end ? scalePeriod : null);
  showTab('requests');
  $('#status-filter').focus();
 }));
+dashboardScale.querySelectorAll('[data-scale-pan]').forEach(pan => {
+ pan.addEventListener('click', () => {
+  dashboardScale.querySelector(`[data-dashboard-status="${pan.dataset.scalePan}"]`).click();
+ });
+});
 $('#clear-requests-period').addEventListener('click', () => {
  setRequestPeriod(null);
  loadRequests();
