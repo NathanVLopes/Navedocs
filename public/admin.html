@@ -14,18 +14,21 @@
 
 <section id="login-view" class="login-screen hidden"><div class="login-layout"><div class="justice-panel" aria-hidden="true"><img src="/justice-scale.svg" alt=""></div><div class="surface login-box"><div class="brand"><img src="/navetran.svg" alt="Brasão NAVETRAN"><span><strong>NAVEDOCS</strong><small>GESTÃO DE DOCUMENTOS | NAVETRAN</small></span></div><h1>Acesso dos funcionários</h1><p class="muted">Entre com suas credenciais administrativas.</p><form id="login-form"><label class="field"><span>Usuário</span><input class="control" name="username" autocomplete="username" required></label><label class="field"><span>Senha</span><input class="control" name="password" type="password" autocomplete="current-password" required></label><div id="login-error" role="alert"></div><button class="btn btn-primary full" type="submit">Entrar no sistema</button></form></div></div></section>
 <div id="app-view" class="admin-shell hidden"><aside class="sidebar"><a class="brand" href="/admin"><img src="/navetran.svg" alt="Brasão NAVETRAN"><span><strong>NAVEDOCS</strong><small>GESTÃO DE DOCUMENTOS</small></span></a><div class="side-label">MENU PRINCIPAL</div><button class="navbtn active" data-tab="dashboard">▦ &nbsp; Visão geral</button><button class="navbtn" id="open-internal-upload" type="button">⇧ &nbsp; Enviar documentos</button><button class="navbtn" data-tab="teamchat">✉ &nbsp; Chat interno <span id="chat-unread" class="chat-unread" hidden></span></button><button class="navbtn" data-tab="requests">▤ &nbsp; Solicitações</button><button class="navbtn" data-tab="qr">▦ &nbsp; QR Code do portal</button><button class="navbtn" data-tab="users" data-admin-only>♙ &nbsp; Usuários</button><button class="navbtn" data-tab="profile">⚙ &nbsp; Minha conta</button><a class="navbtn" href="/pareceres">⚖ &nbsp; Pareceres</a><div class="sidebar-bottom">NAVETRAN · Área administrativa<br><button id="logout" class="navbtn">↪ &nbsp; Sair do sistema</button></div></aside><div class="admin-main"><header class="admin-topbar"><span class="titleline">Painel administrativo / <strong id="current-tab">Visão geral</strong></span><button type="button" class="userbox" id="userbox" data-tab="profile" aria-label="Abrir Minha conta">Servidor</button></header>
-<main class="page"><section id="tab-dashboard"><div class="dashboard-banner"><div><h1>Visão geral</h1><p>Acompanhe o recebimento e o andamento dos documentos.</p><button class="btn dashboard-action" type="button" data-tab="requests">Ver solicitações <span aria-hidden="true">→</span></button></div><section class="dashboard-scale" aria-label="Balança de solicitações do período" id="dashboard-scale">
+<main class="page"><section id="tab-dashboard">
+<div class="dashboard-banner"><div><h1>Visão geral</h1><p>Acompanhe o recebimento e o andamento dos documentos.</p><button class="btn dashboard-action" type="button" data-tab="requests">Ver solicitações <span aria-hidden="true">→</span></button></div></div>
+<aside class="dashboard-scale" aria-label="Balança de solicitações do período" id="dashboard-scale">
+    <div class="dashboard-scale-content">
       <div class="upload-scale-art" aria-hidden="true">
-        <img src="/deusa-da-justica.png" width="504" height="376" alt="">
-        <svg viewBox="0 0 504 376" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <path class="upload-scale-frame" d="M350 107v64"/>
+        <svg viewBox="42 42 448 302" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path class="upload-scale-frame" d="M350 107v72"/>
+          <image href="/deusa-da-justica.png" width="504" height="376"/>
           <g class="upload-scale-beam">
             <path class="upload-scale-frame" d="M252 179h196M350 170l-98 9m98-9 98 9"/>
-            <g class="upload-scale-pan upload-scale-pan-data">
+            <g class="upload-scale-pan upload-scale-pan-data" data-scale-pan="pendente">
               <path d="m252 179-33 67h66l-33-67Z"/>
               <path class="upload-scale-bowl" d="M219 246h66c-3 17-17 28-33 28s-30-11-33-28Z"/>
             </g>
-            <g class="upload-scale-pan upload-scale-pan-docs">
+            <g class="upload-scale-pan upload-scale-pan-docs" data-scale-pan="concluido">
               <path d="m448 179-33 67h66l-33-67Z"/>
               <path class="upload-scale-bowl" d="M415 246h66c-3 17-17 28-33 28s-30-11-33-28Z"/>
             </g>
@@ -34,15 +37,23 @@
         </svg>
       </div>
       <div class="dashboard-scale-actions">
-        <button type="button" data-scale-status="pendente" disabled>
+        <button type="button" data-dashboard-status="pendente" disabled>
           <span>Pendentes</span><strong id="scale-pending">—</strong>
         </button>
-        <button type="button" data-scale-status="concluido" disabled>
+        <button type="button" data-dashboard-status="concluido" disabled>
           <span>Concluídos</span><strong id="scale-done">—</strong>
         </button>
       </div>
-    </section>
-</div><div class="page-heading report-controls">
+      <nav class="dashboard-shortcuts" aria-label="Atalhos do painel">
+        <a href="/interno">Enviar documentos</a>
+        <button type="button" data-tab="teamchat">Chat interno</button>
+        <button type="button" data-tab="users" data-admin-only>Usuários</button>
+        <button type="button" data-tab="profile">Minha conta</button>
+      </nav>
+    </div>
+</aside>
+<div class="dashboard-content">
+<div class="page-heading report-controls">
   <div><p id="report-period"></p><p id="dashboard-updated" class="dashboard-updated"></p></div>
   <div class="report-actions">
     <button type="button" class="btn btn-secondary" id="presentation-toggle">Apresentar</button>
@@ -64,15 +75,16 @@
 </div>
 <div id="dashboard-error" role="status" class="muted"></div>
 <div class="metrics">
-  <article class="surface metric"><div><small>Total de recebimentos</small><strong id="total">—</strong></div><i aria-hidden="true">▤</i></article>
-  <article class="surface metric"><div><small>Pendentes</small><strong id="pending">—</strong></div><i aria-hidden="true">◷</i></article>
-  <article class="surface metric"><div><small>Em análise</small><strong id="analyzing">—</strong></div><i aria-hidden="true">◉</i></article>
-  <article class="surface metric"><div><small>Concluídos</small><strong id="done">—</strong><small id="completion-rate" class="metric-detail"></small></div><i aria-hidden="true">✓</i></article>
+  <button type="button" class="surface metric" data-dashboard-status="" disabled><span class="metric-value"><small>Total de recebimentos</small><strong id="total">—</strong></span><i aria-hidden="true">▤</i></button>
+  <button type="button" class="surface metric" data-dashboard-status="pendente" disabled><span class="metric-value"><small>Pendentes</small><strong id="pending">—</strong></span><i aria-hidden="true">◷</i></button>
+  <button type="button" class="surface metric" data-dashboard-status="em_analise" disabled><span class="metric-value"><small>Em análise</small><strong id="analyzing">—</strong></span><i aria-hidden="true">◉</i></button>
+  <button type="button" class="surface metric" data-dashboard-status="concluido" disabled><span class="metric-value"><small>Concluídos</small><strong id="done">—</strong><small id="completion-rate" class="metric-detail"></small></span><i aria-hidden="true">✓</i></button>
 </div>
 <div class="charts dashboard-charts">
   <section class="surface chart-card"><div class="card-top"><h2>Recebimentos por mês</h2><span class="chart-desc">Últimos 12 meses do período</span></div><div class="chart-view" id="monthly-chart"></div></section>
   <section class="surface chart-card"><div class="card-top"><h2>Solicitações por status</h2></div><div class="chart-view" id="status-chart"></div></section>
   <section class="surface chart-card dashboard-services"><div class="card-top"><h2>Solicitações por serviço</h2></div><div class="chart-view" id="service-chart"></div></section>
+</div>
 </div>
 </section>
 <section id="tab-users" class="hidden" data-admin-only>
