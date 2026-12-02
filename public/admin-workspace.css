@@ -109,3 +109,30 @@
 @media print {
   .dashboard-filters, .dashboard-updated { display: none; }
 }
+
+@media (max-width: 540px) {
+  .admin-shell .dashboard-filters .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .admin-shell .dashboard-filters .dates {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .admin-shell #apply-dates {
+    grid-column: 1 / -1;
+  }
+
+  .admin-shell .user-row button,
+  .admin-shell .chat-actions .btn,
+  .admin-shell #apply-dates {
+    min-height: 44px;
+  }
+
+  .admin-shell .chat-actions {
+    flex-wrap: wrap;
+  }
+}
