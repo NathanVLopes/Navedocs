@@ -72,10 +72,50 @@ const percentFormat = new Intl.NumberFormat('pt-BR', {style:'percent',maximumFra
 const nf = value => numberFormat.format(value || 0);
 const empty = '<p class="empty">Nenhum registro no período selecionado.</p>';
 const displayDate = value => value.split('-').reverse().join('/');
+const dashboardScale = $('#dashboard-scale');
+const scaleButtons = dashboardScale.querySelectorAll('[data-scale-status]');
+let scalePeriod = null;
+let requestPeriod = null;
+
+function describePeriod(start, end) {
+ return start || end ? 'Período: ' + (start ? displayDate(start) : 'início') + ' a ' + (end ? displayDate(end) : 'hoje') : 'Período: todos os registros';
+}
+
+function renderDashboardScale(totals, start, end) {
+ const pending = totals.pending || 0;
+ const done = totals.done || 0;
+ $('#scale-pending').textContent = totals.available ? nf(pending) : '—';
+ $('#scale-done').textContent = totals.available ? nf(done) : '—';
+ dashboardScale.dataset.tilt = pending === done ? 'balanced' : pending > done ? 'pending' : 'done';
+ scalePeriod = totals.available ? {start,end} : null;
+ scaleButtons.forEach(button => { button.disabled = !scalePeriod; });
+}
+
+function setRequestPeriod(period) {
+ requestPeriod = period;
+ $('#requests-period').hidden = !period;
+ $('#requests-period-label').textContent = period ? describePeriod(period.start, period.end) : '';
+}
+
+scaleButtons.forEach(button => button.addEventListener('click', () => {
+ if (!scalePeriod) return;
+ $('#search').value = '';
+ $('#status-filter').value = button.dataset.scaleStatus;
+ setRequestPeriod(scalePeriod.start || scalePeriod.end ? scalePeriod : null);
+ showTab('requests');
+ $('#status-filter').focus();
+}));
+$('#clear-requests-period').addEventListener('click', () => {
+ setRequestPeriod(null);
+ loadRequests();
+ $('#status-filter').focus();
+});
+
 let dashboardLoad = 0;
 async function loadDashboard() {
  const id = ++dashboardLoad;
  const {start,end} = state;
+ if (scalePeriod?.start !== start || scalePeriod?.end !== end) renderDashboardScale({}, start, end);
  $('#dashboard-error').className = 'muted';
  $('#dashboard-error').textContent = '';
  try {
@@ -89,7 +129,8 @@ async function loadDashboard() {
   renderBars(monthly);
   renderDonut(totals);
   renderServices(services);
-  $('#report-period').textContent = start || end ? 'Período: ' + (start ? displayDate(start) : 'início') + ' a ' + (end ? displayDate(end) : 'hoje') : 'Período: todos os registros';
+  renderDashboardScale({...totals, available:true}, start, end);
+  $('#report-period').textContent = describePeriod(start, end);
   $('#dashboard-updated').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
   return true;
  } catch (error) {
@@ -103,7 +144,7 @@ function renderDonut(t){let root=$('#status-chart');root.replaceChildren();let t
 function renderServices(rows){let root=$('#service-chart');root.replaceChildren();if(!rows.length){root.innerHTML=empty;return;}let max=rows[0].value;const list=document.createElement('div');list.className='service-list';rows.forEach(r=>{let el=document.createElement('div');let head=document.createElement('div');head.className='service-title';let label=document.createElement('span');label.textContent=r.label;let value=document.createElement('strong');value.textContent=nf(r.value);head.append(label,value);let track=document.createElement('div');track.className='track';let fill=document.createElement('span');fill.style.width=(100*r.value/max)+'%';track.append(fill);el.append(head,track);list.append(el);});root.append(list);}
 const statusNames={pendente:'Pendente',em_analise:'Em análise',concluido:'Concluído'};
 function formatDate(s){return new Date(s).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});}
-async function loadRequests(){try{$('#requests-error').textContent='';let d=await api('/api/requests?'+new URLSearchParams({q:$('#search').value,status:$('#status-filter').value}));state.items=d.items;let tbody=$('#requests-table');tbody.replaceChildren();if(!d.items.length){let tr=document.createElement('tr');let td=document.createElement('td');td.colSpan=8;td.className='empty';td.textContent='Nenhuma solicitação encontrada.';tr.append(td);tbody.append(tr);return;}d.items.forEach(r=>{let tr=document.createElement('tr');let cells=[r.protocol,r.citizen_name,r.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'),r.service,formatDate(r.created_at)];cells.forEach((val,i)=>{let td=document.createElement('td');if(i===0){let b=document.createElement('strong');b.textContent=val;td.append(b);}else td.textContent=val;tr.append(td);});if(r.archived_at){tr.title='Solicitação arquivada pelo superadministrador';tr.style.opacity='.65';}let status=document.createElement('td');let b=document.createElement('span');b.className='status '+r.status;b.textContent=statusNames[r.status];status.append(b);tr.append(status);let count=document.createElement('td');count.textContent=r.file_count;tr.append(count);let action=document.createElement('td'),btn=document.createElement('button');btn.className='row-action';btn.textContent='Abrir →';btn.addEventListener('click',()=>openDetail(r.id));action.append(btn);tr.append(action);tbody.append(tr);});}catch(err){$('#requests-error').className='notice error';$('#requests-error').textContent=err.message;}}
+async function loadRequests(){try{$('#requests-error').textContent='';let d=await api('/api/requests?'+new URLSearchParams({q:$('#search').value,status:$('#status-filter').value,...requestPeriod}));state.items=d.items;let tbody=$('#requests-table');tbody.replaceChildren();if(!d.items.length){let tr=document.createElement('tr');let td=document.createElement('td');td.colSpan=8;td.className='empty';td.textContent='Nenhuma solicitação encontrada.';tr.append(td);tbody.append(tr);return;}d.items.forEach(r=>{let tr=document.createElement('tr');let cells=[r.protocol,r.citizen_name,r.cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'),r.service,formatDate(r.created_at)];cells.forEach((val,i)=>{let td=document.createElement('td');if(i===0){let b=document.createElement('strong');b.textContent=val;td.append(b);}else td.textContent=val;tr.append(td);});if(r.archived_at){tr.title='Solicitação arquivada pelo superadministrador';tr.style.opacity='.65';}let status=document.createElement('td');let b=document.createElement('span');b.className='status '+r.status;b.textContent=statusNames[r.status];status.append(b);tr.append(status);let count=document.createElement('td');count.textContent=r.file_count;tr.append(count);let action=document.createElement('td'),btn=document.createElement('button');btn.className='row-action';btn.textContent='Abrir →';btn.addEventListener('click',()=>openDetail(r.id));action.append(btn);tr.append(action);tbody.append(tr);});}catch(err){$('#requests-error').className='notice error';$('#requests-error').textContent=err.message;}}
 $('#search-btn').addEventListener('click',loadRequests);$('#search').addEventListener('keydown',e=>{if(e.key==='Enter')loadRequests();});$('#status-filter').addEventListener('change',loadRequests);$('#refresh').addEventListener('click',loadRequests);
 let detailChatCleanup;
 function closeDetail(){detailChatCleanup?.();detailChatCleanup=null;$('#detail-overlay').classList.add('hidden');}
