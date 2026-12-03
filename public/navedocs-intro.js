@@ -15,7 +15,7 @@ if (intro && !alreadySeen && typeof intro.showModal === 'function') {
   };
   const timer = window.setTimeout(() => intro.close(), 2000);
 
-  intro.addEventListener('click', () => intro.close());
+  intro.querySelector('.navedocs-intro-skip').addEventListener('click', () => intro.close());
   intro.addEventListener('close', finish, { once: true });
   intro.showModal();
 
