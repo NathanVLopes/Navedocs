@@ -18,11 +18,13 @@
 .admin-shell .userbox .user-avatar { margin: 0; }
 #tab-dashboard {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 33%);
+  grid-template-columns: clamp(270px, 29%, 400px) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
+  grid-template-areas: "scale banner" "scale content";
   gap: 18px;
 }
-.dashboard-content { grid-column: 1; min-width: 0; }
+.dashboard-content { grid-area: content; min-width: 0; }
+#tab-dashboard > .dashboard-banner { grid-area: banner; }
 .admin-shell .dashboard-banner {
   margin-bottom: 0;
   min-height: 164px;
@@ -153,7 +155,10 @@
 
 .dashboard-scale {
   --scale-angle: 0deg;
-  grid-area: 1 / 2 / 3 / 3;
+  grid-area: scale;
+  position: sticky;
+  top: 24px;
+  align-self: start;
   min-width: 0;
   padding: clamp(16px, 2.5vw, 32px);
   border: 1px solid #ddae684a;
@@ -162,7 +167,6 @@
   background: radial-gradient(ellipse at 55% 16%, #326461 0%, #193e49 48%, #102a40 88%);
   box-shadow: 0 14px 28px #15314924;
 }
-.dashboard-scale-content { position: sticky; top: 24px; }
 .dashboard-scale .upload-scale-art { margin: 0 auto 12px; width: 100%; max-width: 460px; }
 .dashboard-scale .upload-scale-art svg { display: block; }
 .dashboard-scale-halo {
@@ -173,6 +177,7 @@
 }
 .dashboard-scale-halo path { stroke-dasharray: 2 8; }
 .dashboard-scale :is(.upload-scale-frame, .upload-scale-pan) { stroke: url(#dashboard-scale-gold); }
+.dashboard-scale .upload-scale-art svg > .upload-scale-frame { stroke: #f5cf83; }
 .dashboard-scale :is(.upload-scale-pivot, .upload-scale-bowl) { fill: url(#dashboard-scale-gold); }
 .dashboard-scale .upload-scale-pan { pointer-events: none; }
 .dashboard-scale:has([data-dashboard-status]:enabled) .upload-scale-pan {
@@ -198,7 +203,7 @@
   gap: 8px;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #ffffff4d;
+  border-top: 1px solid #f2ce835e;
 }
 .dashboard-shortcuts :is(a, button) {
   display: grid;
@@ -216,6 +221,7 @@
 .dashboard-shortcuts a,
 .dashboard-shortcuts button[data-tab="teamchat"] { background: #e8f5f3; color: #174749; }
 .dashboard-shortcuts :is(a, button):hover { box-shadow: inset 0 0 0 1px currentColor; }
+.dashboard-shortcuts :is(a, button):focus-visible { outline: 3px solid #f2ce83; outline-offset: 2px; }
 .dashboard-scale-actions button {
   min-height: 48px;
   min-width: 0;
@@ -246,9 +252,12 @@
   padding: 8px 14px;
 }
 @media (max-width: 1190px) {
-  #tab-dashboard { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  .dashboard-scale { grid-area: auto; padding: 16px; }
-  .dashboard-scale-content { position: static; }
+  #tab-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-template-areas: "banner" "scale" "content";
+  }
+  .dashboard-scale { position: static; padding: 16px; }
   .dashboard-scale .upload-scale-art { width: min(100%, 255px); margin-bottom: 8px; }
 }
 .report-presentation #tab-dashboard { display: block; }
