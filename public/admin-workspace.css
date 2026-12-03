@@ -156,14 +156,24 @@
   grid-area: 1 / 2 / 3 / 3;
   min-width: 0;
   padding: clamp(16px, 2.5vw, 32px);
+  border: 1px solid #ddae684a;
   border-radius: 22px;
   color: #f5fbff;
-  background: radial-gradient(ellipse at 55% 40%, #28676a, #102d46 78%);
+  background: radial-gradient(ellipse at 55% 16%, #326461 0%, #193e49 48%, #102a40 88%);
   box-shadow: 0 14px 28px #15314924;
 }
 .dashboard-scale-content { position: sticky; top: 24px; }
 .dashboard-scale .upload-scale-art { margin: 0 auto 12px; width: 100%; max-width: 460px; }
 .dashboard-scale .upload-scale-art svg { display: block; }
+.dashboard-scale-halo {
+  stroke: #edc783;
+  stroke-opacity: .28;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+.dashboard-scale-halo path { stroke-dasharray: 2 8; }
+.dashboard-scale :is(.upload-scale-frame, .upload-scale-pan) { stroke: url(#dashboard-scale-gold); }
+.dashboard-scale :is(.upload-scale-pivot, .upload-scale-bowl) { fill: url(#dashboard-scale-gold); }
 .dashboard-scale .upload-scale-pan { pointer-events: none; }
 .dashboard-scale:has([data-dashboard-status]:enabled) .upload-scale-pan {
   pointer-events: all;
@@ -175,8 +185,7 @@
 .dashboard-scale[data-tilt="pending"] { --scale-angle: -10deg; }
 .dashboard-scale[data-tilt="done"] { --scale-angle: 10deg; }
 .dashboard-scale .upload-scale-pan-docs .upload-scale-bowl {
-  fill: #acf0d5;
-  stroke: #acf0d5;
+  stroke-width: 4px;
 }
 .dashboard-scale-actions {
   display: grid;
